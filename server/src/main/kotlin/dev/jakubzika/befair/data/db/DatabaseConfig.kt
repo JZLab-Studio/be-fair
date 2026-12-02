@@ -1,12 +1,14 @@
 package dev.jakubzika.befair.data.db
 
+import dev.jakubzika.befair.AppConfig
+import dev.jakubzika.befair.ConfigReader
+
 /**
  * Connection settings for the PostgreSQL database.
  *
- * Defaults match the local development database so `./gradlew :server:run` works against a
- * freshly started Postgres with no environment set up. A deployed container is expected to
- * override all three values; a wrong default fails loudly on the first connection attempt
- * rather than silently writing somewhere unexpected.
+ * In DEV, missing values fall back to the local development database so
+ * `./gradlew :server:run` works against a freshly started Postgres. In PROD the URL, user and
+ * password are mandatory: the server refuses to start rather than guess.
  */
 data class DatabaseConfig(
     val url: String,
@@ -15,9 +17,10 @@ data class DatabaseConfig(
     val maxPoolSize: Int = DEFAULT_MAX_POOL_SIZE,
 ) {
     companion object {
-        private const val DEFAULT_URL = "jdbc:postgresql://localhost:5432/befair"
-        private const val DEFAULT_USER = "befair"
-        private const val DEFAULT_PASSWORD = "befair"
+        /** Development-only fallbacks; never applied in production. */
+        private const val DEV_URL = "jdbc:postgresql://localhost:5432/befair"
+        private const val DEV_USER = "befair"
+        private const val DEV_PASSWORD = "befair"
 
         /**
          * Hikari's own default is 10. Netty serves requests from a bounded worker pool and
@@ -27,12 +30,18 @@ data class DatabaseConfig(
          */
         private const val DEFAULT_MAX_POOL_SIZE = 10
 
-        /** Reads configuration from the environment, falling back to local defaults. */
-        fun fromEnv(): DatabaseConfig = DatabaseConfig(
-            url = System.getenv("DATABASE_URL") ?: DEFAULT_URL,
-            user = System.getenv("DATABASE_USER") ?: DEFAULT_USER,
-            password = System.getenv("DATABASE_PASSWORD") ?: DEFAULT_PASSWORD,
-            maxPoolSize = System.getenv("DATABASE_MAX_POOL_SIZE")?.toIntOrNull()
+        /** Reads and validates configuration from the process environment. */
+        fun fromEnv(): DatabaseConfig {
+            val reader = ConfigReader(AppConfig.envFrom())
+            return read(reader).also { reader.verify() }
+        }
+
+        /** Reads through [reader]; problems are collected there for [ConfigReader.verify]. */
+        fun read(reader: ConfigReader): DatabaseConfig = DatabaseConfig(
+            url = reader.required("DATABASE_URL", DEV_URL),
+            user = reader.required("DATABASE_USER", DEV_USER),
+            password = reader.required("DATABASE_PASSWORD", DEV_PASSWORD),
+            maxPoolSize = reader.optional("DATABASE_MAX_POOL_SIZE")?.toIntOrNull()
                 ?: DEFAULT_MAX_POOL_SIZE,
         )
     }

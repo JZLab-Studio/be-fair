@@ -60,4 +60,8 @@ EXPOSE 8080
 # JAVA_OPTS through to the JVM.
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75.0"
 
+# APP_ENV is deliberately NOT set: the image is production by default and exits at startup
+# unless JWT_SECRET and DATABASE_URL/USER/PASSWORD are provided at runtime. No secret belongs
+# in this file.
+
 ENTRYPOINT ["/app/bin/server"]

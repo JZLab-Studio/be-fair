@@ -1,6 +1,5 @@
 package dev.jakubzika.befair
 
-import dev.jakubzika.befair.auth.JwtConfig
 import dev.jakubzika.befair.data.db.UserRepository
 import dev.jakubzika.befair.data.db.UserSettings
 import org.jetbrains.exposed.v1.core.eq
@@ -47,7 +46,7 @@ class SettingsRoutesTest {
     private suspend fun ApplicationTestBuilder.authedUser(): String {
         client.get("/")
         val userId = UserRepository().create("settings-${UUID.randomUUID()}@example.com", "Test User", "hash")
-        return JwtConfig.generateAccessToken(userId.toString())
+        return TestConfig.jwt.generateAccessToken(userId.toString())
     }
 
     private fun HttpRequestBuilder.bearer(token: String) {
@@ -56,7 +55,7 @@ class SettingsRoutesTest {
 
     @Test
     fun `get returns defaults before anything is saved`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
 
@@ -68,7 +67,7 @@ class SettingsRoutesTest {
 
     @Test
     fun `creating a user persists default settings`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         client.get("/")
         val userId = UserRepository().create("defaults-${UUID.randomUUID()}@example.com", "Test User", "hash")
 
@@ -84,7 +83,7 @@ class SettingsRoutesTest {
 
     @Test
     fun `put then get round-trips the saved settings`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
         val settings = UserSettingsDto(CurrencyChoice.CUSTOM, "CZK", ToolBasis.YEAR)
@@ -108,7 +107,7 @@ class SettingsRoutesTest {
 
     @Test
     fun `put rejects an over-long custom currency`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
 
@@ -123,7 +122,7 @@ class SettingsRoutesTest {
 
     @Test
     fun `put rejects an unknown option as a malformed body`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
 
@@ -138,7 +137,7 @@ class SettingsRoutesTest {
 
     @Test
     fun `settings require a token`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         assertEquals(HttpStatusCode.Unauthorized, client.get("/api/settings").status)
     }
 
@@ -146,7 +145,7 @@ class SettingsRoutesTest {
 
     @Test
     fun `profile picture round-trips and keeps saved settings`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
         val settings = UserSettingsDto(CurrencyChoice.USD, "", ToolBasis.WEEK)
@@ -171,7 +170,7 @@ class SettingsRoutesTest {
 
     @Test
     fun `profile picture works before any settings were saved`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
 
@@ -182,7 +181,7 @@ class SettingsRoutesTest {
 
     @Test
     fun `profile picture rejects non-images and oversized bodies`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
 
@@ -196,7 +195,7 @@ class SettingsRoutesTest {
 
     @Test
     fun `profile picture rejects an oversized body without a declared length`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
 
@@ -214,7 +213,7 @@ class SettingsRoutesTest {
 
     @Test
     fun `profile picture with a valid header and corrupt content is accepted as is`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
 
@@ -225,7 +224,7 @@ class SettingsRoutesTest {
 
     @Test
     fun `settings GET returns defaults for a user whose row only has a picture`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
 
@@ -237,7 +236,7 @@ class SettingsRoutesTest {
 
     @Test
     fun `profile picture requires a token`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         assertEquals(HttpStatusCode.Unauthorized, client.get("/api/settings/profile-picture").status)
     }
 }

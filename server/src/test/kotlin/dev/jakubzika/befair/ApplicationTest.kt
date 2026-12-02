@@ -1,6 +1,5 @@
 package dev.jakubzika.befair
 
-import dev.jakubzika.befair.auth.JwtConfig
 import dev.jakubzika.befair.data.db.UserRepository
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
@@ -18,7 +17,7 @@ class ApplicationTest {
     @Test
     fun testRoot() = testApplication {
         application {
-            module()
+            module(TestConfig.appConfig)
         }
         val response = client.get("/")
         assertEquals(HttpStatusCode.OK, response.status)
@@ -27,12 +26,12 @@ class ApplicationTest {
 
     @Test
     fun `refresh token is rejected by auth-jwt protected routes`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         // Boot the app so the DB is initialised
         client.get("/")
         val email = "refresh-reject-${UUID.randomUUID()}@example.com"
         val userId = UserRepository().create(email, "Test User", "hash")
-        val refreshToken = JwtConfig.generateRefreshToken(userId.toString())
+        val refreshToken = TestConfig.jwt.generateRefreshToken(userId.toString())
 
         val itemsResponse = client.get("/api/items") {
             header(HttpHeaders.Authorization, "Bearer $refreshToken")

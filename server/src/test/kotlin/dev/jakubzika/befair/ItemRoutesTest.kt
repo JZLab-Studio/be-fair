@@ -1,6 +1,5 @@
 package dev.jakubzika.befair
 
-import dev.jakubzika.befair.auth.JwtConfig
 import dev.jakubzika.befair.data.db.UserRepository
 import dev.jakubzika.befair.domain.model.CreateItemRequest
 import dev.jakubzika.befair.domain.model.EventLoggedResponse
@@ -53,7 +52,7 @@ class ItemRoutesTest {
         client.get("/")
         val email = "item-test-${UUID.randomUUID()}@example.com"
         val userId = UserRepository().create(email, "Test User", "hash")
-        return JwtConfig.generateAccessToken(userId.toString())
+        return TestConfig.jwt.generateAccessToken(userId.toString())
     }
 
     private fun HttpRequestBuilder.bearer(token: String) {
@@ -72,7 +71,7 @@ class ItemRoutesTest {
 
     @Test
     fun `create item happy path returns 201 with the persisted row`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
         val request = sampleCreateRequest()
@@ -94,7 +93,7 @@ class ItemRoutesTest {
 
     @Test
     fun `create item defaults blank category by kind`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
         val request = sampleCreateRequest().copy(category = null, kind = ItemKind.TOOL)
@@ -111,7 +110,7 @@ class ItemRoutesTest {
 
     @Test
     fun `create item validation failure returns 400 with field errors`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
         val request = sampleCreateRequest().copy(priceCents = 0)
@@ -130,7 +129,7 @@ class ItemRoutesTest {
 
     @Test
     fun `create item without a token is unauthorized`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
 
         val response = client.post("/api/items") {
@@ -143,7 +142,7 @@ class ItemRoutesTest {
 
     @Test
     fun `create item replay of a stored id is idempotent`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
         val request = sampleCreateRequest()
@@ -167,7 +166,7 @@ class ItemRoutesTest {
 
     @Test
     fun `create item with an over-long category returns 400 without leaking db internals`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
 
@@ -185,7 +184,7 @@ class ItemRoutesTest {
 
     @Test
     fun `create item with a non-uuid id returns 400`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
 
@@ -201,7 +200,7 @@ class ItemRoutesTest {
 
     @Test
     fun `create item with an out-of-range purchase date returns 400`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
 
@@ -217,7 +216,7 @@ class ItemRoutesTest {
 
     @Test
     fun `create item with an unassigned currency code returns 400`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
 
@@ -233,7 +232,7 @@ class ItemRoutesTest {
 
     @Test
     fun `malformed json body returns 400 not 500`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
 
@@ -248,7 +247,7 @@ class ItemRoutesTest {
 
     @Test
     fun `request body without a content type returns 415`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
 
@@ -262,7 +261,7 @@ class ItemRoutesTest {
 
     @Test
     fun `update item with an over-long category returns 400`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
         val created = client.post("/api/items") {
@@ -283,7 +282,7 @@ class ItemRoutesTest {
 
     @Test
     fun `malformed updatedSince cursor returns 400`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
 
@@ -294,7 +293,7 @@ class ItemRoutesTest {
 
     @Test
     fun `malformed event limit returns 400`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
         val created = client.post("/api/items") {
@@ -310,7 +309,7 @@ class ItemRoutesTest {
 
     @Test
     fun `log event with a negative cost returns 400`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
         val created = client.post("/api/items") {
@@ -337,7 +336,7 @@ class ItemRoutesTest {
 
     @Test
     fun `log event with a non-uuid id returns 400`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
         val created = client.post("/api/items") {
@@ -358,7 +357,7 @@ class ItemRoutesTest {
 
     @Test
     fun `event pagination keeps same-millisecond events across pages`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
         val created = client.post("/api/items") {
@@ -394,7 +393,7 @@ class ItemRoutesTest {
 
     @Test
     fun `get item for another user returns 404`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val ownerToken = authedUser()
         val otherToken = authedUser()
@@ -411,7 +410,7 @@ class ItemRoutesTest {
 
     @Test
     fun `get unknown item id returns 404`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
 
@@ -422,7 +421,7 @@ class ItemRoutesTest {
 
     @Test
     fun `list items only returns the caller's active items`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
         val otherToken = authedUser()
@@ -445,7 +444,7 @@ class ItemRoutesTest {
 
     @Test
     fun `update item happy path applies partial changes`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
         val created = client.post("/api/items") {
@@ -469,7 +468,7 @@ class ItemRoutesTest {
 
     @Test
     fun `update item validation failure returns 400`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
         val created = client.post("/api/items") {
@@ -489,7 +488,7 @@ class ItemRoutesTest {
 
     @Test
     fun `update item after soft delete returns 409`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
         val created = client.post("/api/items") {
@@ -510,7 +509,7 @@ class ItemRoutesTest {
 
     @Test
     fun `archive endpoint toggles archived state`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
         val created = client.post("/api/items") {
@@ -528,7 +527,7 @@ class ItemRoutesTest {
 
     @Test
     fun `delete item soft deletes and tombstones the delta feed`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
         val created = client.post("/api/items") {
@@ -549,7 +548,7 @@ class ItemRoutesTest {
 
     @Test
     fun `log event happy path updates item stats`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
         val created = client.post("/api/items") {
@@ -572,7 +571,7 @@ class ItemRoutesTest {
 
     @Test
     fun `log event with a type incompatible with the item kind returns 400`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
         val created = client.post("/api/items") {
@@ -593,7 +592,7 @@ class ItemRoutesTest {
 
     @Test
     fun `log event replay of a stored id does not double count`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
         val created = client.post("/api/items") {
@@ -621,7 +620,7 @@ class ItemRoutesTest {
 
     @Test
     fun `events on another user's item return 404`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val ownerToken = authedUser()
         val otherToken = authedUser()
@@ -642,7 +641,7 @@ class ItemRoutesTest {
 
     @Test
     fun `event history excludes an undone event`() = testApplication {
-        application { module() }
+        application { module(TestConfig.appConfig) }
         val client = jsonClient()
         val token = authedUser()
         val created = client.post("/api/items") {

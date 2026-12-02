@@ -13,7 +13,8 @@ Server-only code lives here; anything shared with mobile goes in `core`.
 ```
 server/src/
   main/kotlin/dev/jakubzika/befair/
-    Application.kt    ← entry point (main) + Application.module()
+    Application.kt    ← entry point (main) + Application.module(config)
+    AppConfig.kt      ← Env, AppConfig, ConfigReader (APP_ENV handling)
   test/kotlin/dev/jakubzika/befair/
     ApplicationTest.kt
 ```
@@ -52,6 +53,40 @@ fun Application.configureRouting() {
 3. Install `ContentNegotiation` with `json()` if returning JSON (add `ktor-server-content-negotiation` to `gradle/libs.versions.toml` when first needed).
 4. Write a `testApplication` test (see Testing section below).
 
+## Environments (DEV / PROD)
+
+One artifact, two modes, chosen at runtime by `APP_ENV` (`AppConfig.kt`). Anything other than
+`development` (case-insensitive), including unset, is **PROD**; DEV is always opt-in.
+
+| Variable | DEV | PROD |
+|---|---|---|
+| `APP_ENV` | `development` (opt-in) | unset or anything else = production |
+| `JWT_SECRET` | labelled dev-only value | **required**, at least 32 characters |
+| `DATABASE_URL` | `jdbc:postgresql://localhost:5432/befair` | **required** |
+| `DATABASE_USER` | `befair` | **required** |
+| `DATABASE_PASSWORD` | `befair` | **required** |
+| `DATABASE_MAX_POOL_SIZE` | `10` | `10` (optional) |
+| `LOG_LEVEL` | `DEBUG` via `:server:run` / compose | `INFO` unless overridden |
+
+Anything but `APP_ENV=development` is production, so a forgotten variable can never enable dev
+behaviour. In PROD the server exits non-zero at startup, naming every missing variable. DEV
+prints OTP codes to the console and enables Ktor development mode; PROD never prints OTPs and
+currently has no email provider, so it fails fast with "No email provider configured" until one
+is added. The JWT secret that was committed to git history is compromised: generate a fresh
+one for any deployment (e.g. `openssl rand -base64 48`) and never reuse the dev value. In a real
+deployment, inject these variables from the platform's secret store; keep `.env` git-ignored.
+
+Rules:
+- Read configuration only through `AppConfig` / `ConfigReader.required(name, devDefault)`; never
+  add a literal secret or a PROD fallback.
+- Behaviour differences go through interfaces chosen once at startup (`EmailService.forEnv`),
+  not scattered `if (isDev)` checks.
+- `JwtConfig` is built from `AppConfig.jwtSecret` in `module(config)`.
+- Tests build `AppConfig` explicitly (`TestConfig`) and never depend on `APP_ENV`.
+- Gradle `run` sets `APP_ENV=development` and `LOG_LEVEL=DEBUG`; the Dockerfile sets neither.
+- Follow-up: a PROD `EmailService` (SMTP / transactional API) and a CI job that boots the image
+  with no env and asserts failure (needs `.github/` approval).
+
 ## Database (Exposed + PostgreSQL)
 
 The server runs on PostgreSQL through a HikariCP pool. `exposed-core`, `exposed-jdbc`,
@@ -61,15 +96,10 @@ The server runs on PostgreSQL through a HikariCP pool. `exposed-core`, `exposed-
 later calls return the same `Database`. Never bypass it with your own `Database.connect`, or
 the process ends up with one pool per caller.
 
-Connection settings come from the environment via `DatabaseConfig.fromEnv()`, defaulting to a
-local database so `./gradlew :server:run` works with no setup:
-
-| Variable | Default |
-|---|---|
-| `DATABASE_URL` | `jdbc:postgresql://localhost:5432/befair` |
-| `DATABASE_USER` | `befair` |
-| `DATABASE_PASSWORD` | `befair` |
-| `DATABASE_MAX_POOL_SIZE` | `10` |
+Connection settings come from the environment via `DatabaseConfig.fromEnv()` (see
+"Environments" below). In PROD, `DATABASE_URL`, `DATABASE_USER` and `DATABASE_PASSWORD` are
+required; in DEV they default to a local database so `./gradlew :server:run` works with no
+setup. `DATABASE_MAX_POOL_SIZE` is optional (default `10`).
 
 Conventions when using Exposed:
 - Define table objects as `object MyTable : Table("my_table") { … }` in a `db/` package.

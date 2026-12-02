@@ -25,21 +25,21 @@ import io.ktor.server.routing.route
 
 /**
  * Mounts all authentication endpoints under /api. The OTP registration flow is:
- * register -> (OTP printed to console) -> verify -> tokens issued.
+ * register -> (OTP sent via EmailService) -> verify -> tokens issued.
  */
-fun Route.authRoutes(userRepository: UserRepository) {
+fun Route.authRoutes(userRepository: UserRepository, jwt: JwtConfig, emailService: EmailService) {
     route("/api") {
         route("/auth") {
-            register(userRepository)
-            verify(userRepository)
-            login(userRepository)
-            refresh()
+            register(userRepository, emailService)
+            verify(userRepository, jwt)
+            login(userRepository, jwt)
+            refresh(jwt)
         }
         profile(userRepository)
     }
 }
 
-private fun Route.register(userRepository: UserRepository) = post("/register") {
+private fun Route.register(userRepository: UserRepository, emailService: EmailService) = post("/register") {
     val request = call.receive<RegisterRequest>()
 
     if (request.email.isBlank() || request.password.length < 8 || request.name.isBlank()) {
@@ -69,12 +69,12 @@ private fun Route.register(userRepository: UserRepository) = post("/register") {
 
     val otp = OtpGenerator.generate()
     userRepository.setOtp(request.email, otp, OtpGenerator.expiresAt())
-    EmailService.sendOtpEmail(request.email, otp)
+    emailService.sendOtpEmail(request.email, otp)
 
     call.respond(GenericResponse(true, "Verification code sent to ${request.email}."))
 }
 
-private fun Route.verify(userRepository: UserRepository) = post("/verify") {
+private fun Route.verify(userRepository: UserRepository, jwt: JwtConfig) = post("/verify") {
     val request = call.receive<VerifyOtpRequest>()
     val user = userRepository.findByEmail(request.email)
 
@@ -92,10 +92,10 @@ private fun Route.verify(userRepository: UserRepository) = post("/verify") {
     }
 
     userRepository.markVerifiedAndClearOtp(user.email)
-    call.respond(tokensFor(user.id.toString()))
+    call.respond(tokensFor(jwt, user.id.toString()))
 }
 
-private fun Route.login(userRepository: UserRepository) = post("/login") {
+private fun Route.login(userRepository: UserRepository, jwt: JwtConfig) = post("/login") {
     val request = call.receive<LoginRequest>()
     val user = userRepository.findByEmail(request.email)
 
@@ -114,12 +114,12 @@ private fun Route.login(userRepository: UserRepository) = post("/login") {
         return@post
     }
 
-    call.respond(tokensFor(user.id.toString()))
+    call.respond(tokensFor(jwt, user.id.toString()))
 }
 
-private fun Route.refresh() = post("/refresh") {
+private fun Route.refresh(jwt: JwtConfig) = post("/refresh") {
     val request = call.receive<RefreshRequest>()
-    val userId = JwtConfig.verifyRefreshToken(request.refreshToken)
+    val userId = jwt.verifyRefreshToken(request.refreshToken)
 
     if (userId == null) {
         call.respond(
@@ -132,7 +132,7 @@ private fun Route.refresh() = post("/refresh") {
     // Refresh token is reused (not rotated) for simplicity.
     call.respond(
         TokenResponse(
-            accessToken = JwtConfig.generateAccessToken(userId),
+            accessToken = jwt.generateAccessToken(userId),
             refreshToken = request.refreshToken,
         ),
     )
@@ -152,7 +152,7 @@ private fun Route.profile(userRepository: UserRepository) = authenticate("auth-j
     }
 }
 
-private fun tokensFor(userId: String) = TokenResponse(
-    accessToken = JwtConfig.generateAccessToken(userId),
-    refreshToken = JwtConfig.generateRefreshToken(userId),
+private fun tokensFor(jwt: JwtConfig, userId: String) = TokenResponse(
+    accessToken = jwt.generateAccessToken(userId),
+    refreshToken = jwt.generateRefreshToken(userId),
 )
