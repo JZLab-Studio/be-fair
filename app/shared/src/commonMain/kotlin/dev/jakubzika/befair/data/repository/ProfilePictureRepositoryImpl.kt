@@ -1,7 +1,6 @@
 package dev.jakubzika.befair.data.repository
 
 import dev.jakubzika.befair.PROFILE_PICTURE_MAX_BYTES
-import dev.jakubzika.befair.data.network.API_BASE_URL
 import dev.jakubzika.befair.data.network.safeCall
 import dev.jakubzika.befair.domain.AppResult
 import dev.jakubzika.befair.domain.repository.ProfilePictureRepository
@@ -32,7 +31,7 @@ class ProfilePictureRepositoryImpl(private val client: HttpClient) : ProfilePict
         val startedAt = generation
         return safeCall {
             val fetched = try {
-                client.get("$API_BASE_URL/api/settings/profile-picture").body<ByteArray>()
+                client.get("/api/settings/profile-picture").body<ByteArray>()
             } catch (e: ResponseException) {
                 if (e.response.status != HttpStatusCode.NotFound) throw e
                 null
@@ -46,7 +45,7 @@ class ProfilePictureRepositoryImpl(private val client: HttpClient) : ProfilePict
             return AppResult.Error("Invalid picture size.")
         }
         return safeCall {
-            client.put("$API_BASE_URL/api/settings/profile-picture") {
+            client.put("/api/settings/profile-picture") {
                 // The server sniffs the real type from the bytes; the header only labels the body.
                 contentType(ContentType.Application.OctetStream)
                 setBody(bytes)

@@ -4,5 +4,9 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>API_BASE_URL</key>
+	<string>$(API_BASE_URL)</string>
+	<key>BeFairIsDebug</key>
+	<string>$(BEFAIR_IS_DEBUG)</string>
 </dict>
 </plist>

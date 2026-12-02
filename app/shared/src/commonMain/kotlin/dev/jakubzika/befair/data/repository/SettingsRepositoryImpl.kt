@@ -4,7 +4,6 @@ import dev.jakubzika.befair.data.local.SettingsDao
 import dev.jakubzika.befair.data.local.toDto
 import dev.jakubzika.befair.data.local.toEntity
 import dev.jakubzika.befair.data.local.toModel
-import dev.jakubzika.befair.data.network.API_BASE_URL
 import dev.jakubzika.befair.data.network.safeCall
 import dev.jakubzika.befair.domain.AppResult
 import dev.jakubzika.befair.domain.model.AppSettings
@@ -84,13 +83,13 @@ class SettingsRepositoryImpl(
     }
 
     private suspend fun pull(): AppResult<Unit> = safeCall {
-        val downloaded: UserSettingsDto = client.get("$API_BASE_URL/api/settings").body()
+        val downloaded: UserSettingsDto = client.get("/api/settings").body()
         dao.replaceIfClean(downloaded.toModel().toEntity(dirty = false))
     }
 
     private suspend fun push(): AppResult<Unit> = safeCall {
         val pending = dao.get() ?: return@safeCall
-        client.put("$API_BASE_URL/api/settings") {
+        client.put("/api/settings") {
             contentType(ContentType.Application.Json)
             setBody(pending.toModel().toDto())
         }
