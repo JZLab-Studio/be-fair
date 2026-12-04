@@ -75,6 +75,9 @@ data class AppConfig(
             if (reader.env == Env.Production && jwtSecret.isNotEmpty() && jwtSecret.length < MIN_JWT_SECRET_LENGTH) {
                 reader.problem("JWT_SECRET must be at least $MIN_JWT_SECRET_LENGTH characters")
             }
+            if (reader.env == Env.Production && jwtSecret == DEV_JWT_SECRET) {
+                reader.problem("JWT_SECRET must not use the publicly known development value in production")
+            }
             val database = DatabaseConfig.read(reader)
             reader.verify()
             return AppConfig(reader.env, jwtSecret, database)
