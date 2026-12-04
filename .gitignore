@@ -23,3 +23,4 @@ node_modules/
 ## Claude Code
 .claude
 .kiro
+Local.xcconfig

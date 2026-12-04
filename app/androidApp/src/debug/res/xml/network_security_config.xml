@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DEV (debug builds) only. Cleartext is permitted so the emulator (10.0.2.2), localhost and
+     physical-device LAN IPs (befair.apiBaseUrl) work. Not present in release builds. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
