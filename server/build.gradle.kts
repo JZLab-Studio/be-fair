@@ -9,9 +9,14 @@ group = "dev.jakubzika.befair"
 version = "1.0.0"
 application {
     mainClass.set("dev.jakubzika.befair.ApplicationKt")
-    
-    val isDevelopment: Boolean = project.ext.has("development")
-    applicationDefaultJvmArgs = listOf("-Dio.ktor.development=$isDevelopment")
+}
+
+// `./gradlew :server:run` is the zero-config DEV entry point. Nothing else sets APP_ENV, so
+// the installed distribution (and the Docker image) defaults to production. Ktor development
+// mode is derived from APP_ENV at startup in `main()`.
+tasks.named<JavaExec>("run") {
+    environment("APP_ENV", "development")
+    environment("LOG_LEVEL", "DEBUG")
 }
 
 dependencies {

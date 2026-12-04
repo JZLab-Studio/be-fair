@@ -1,5 +1,6 @@
 package dev.jakubzika.befair
 
+import dev.jakubzika.befair.auth.EmailService
 import dev.jakubzika.befair.auth.JwtConfig
 import dev.jakubzika.befair.data.db.DatabaseFactory
 import dev.jakubzika.befair.data.db.ItemRepository
@@ -27,14 +28,31 @@ import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
+import kotlin.system.exitProcess
 
 fun main() {
-    embeddedServer(Netty, port = SERVER_PORT, host = "0.0.0.0", module = Application::module)
+    val config = try {
+        AppConfig.fromEnv()
+    } catch (e: ConfigException) {
+        System.err.println(e.message)
+        exitProcess(1)
+    }
+    // Ktor reads this property when the application starts, so it must be set before then.
+    System.setProperty("io.ktor.development", (config.env == Env.Development).toString())
+    embeddedServer(Netty, port = SERVER_PORT, host = "0.0.0.0") { module(config) }
         .start(wait = true)
 }
 
-fun Application.module() {
-    DatabaseFactory.init()
+/**
+ * Installs the application. [emailService] is chosen once from [AppConfig.env]; production
+ * has no provider yet, so booting it fails fast here. Tests pass their own [config].
+ */
+fun Application.module(
+    config: AppConfig,
+    emailService: EmailService = EmailService.forEnv(config.env),
+) {
+    val jwt = JwtConfig(config.jwtSecret)
+    DatabaseFactory.init(config.database)
     val userRepository = UserRepository()
     val itemRepository = ItemRepository()
     val userSettingsRepository = UserSettingsRepository()
@@ -46,7 +64,7 @@ fun Application.module() {
     install(Authentication) {
         jwt("auth-jwt") {
             realm = JwtConfig.REALM
-            verifier(JwtConfig.verifier)
+            verifier(jwt.verifier)
             validate { credential ->
                 if (JwtConfig.isAccessToken(credential.payload) && JwtConfig.userIdClaim(credential.payload) != null) {
                     JWTPrincipal(credential.payload)
@@ -82,7 +100,7 @@ fun Application.module() {
         get("/") {
             call.respondText("BeFair server is running.")
         }
-        authRoutes(userRepository)
+        authRoutes(userRepository, jwt, emailService)
         itemRoutes(itemRepository)
         settingsRoutes(userSettingsRepository)
     }

@@ -98,16 +98,27 @@ docker compose up -d db
 ./gradlew :server:run
 ```
 
-Connection settings are read from the environment, defaulting to local development values:
+The server mode and its configuration come from environment variables:
 
-| Variable | Default |
-|---|---|
-| `DATABASE_URL` | `jdbc:postgresql://localhost:5432/befair` |
-| `DATABASE_USER` | `befair` |
-| `DATABASE_PASSWORD` | `befair` |
-| `DATABASE_MAX_POOL_SIZE` | `10` |
+| Variable | DEV | PROD |
+|---|---|---|
+| `APP_ENV` | `development` (opt-in) | unset or anything else = production |
+| `JWT_SECRET` | labelled dev-only value | **required**, at least 32 characters |
+| `DATABASE_URL` | `jdbc:postgresql://localhost:5432/befair` | **required** |
+| `DATABASE_USER` | `befair` | **required** |
+| `DATABASE_PASSWORD` | `befair` | **required** |
+| `DATABASE_MAX_POOL_SIZE` | `10` | `10` (optional) |
+| `LOG_LEVEL` | `DEBUG` via `:server:run` / compose | `INFO` unless overridden |
 
-For Gradle runs, override these settings for any deployment reachable from outside your machine.
+Anything but `APP_ENV=development` is production, so a forgotten variable can never enable dev
+behaviour. In PROD the server exits non-zero at startup, naming every missing variable. DEV
+prints OTP codes to the console and enables Ktor development mode; PROD never prints OTPs and
+currently has no email provider, so it fails fast with "No email provider configured" until one
+is added. The JWT secret that was committed to git history is compromised: generate a fresh
+one for any deployment (e.g. `openssl rand -base64 48`) and never reuse the dev value. In a real
+deployment, inject these variables from the platform's secret store; keep `.env` git-ignored.
+
+`./gradlew :server:run` and `docker compose up` both run in DEV mode with no setup.
 For Docker Compose, set `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` in an untracked
 `.env` file instead; Compose derives `DATABASE_URL`, `DATABASE_USER`, and `DATABASE_PASSWORD`
 from them. `DATABASE_MAX_POOL_SIZE` is used directly in both workflows. Schema changes

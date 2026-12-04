@@ -32,7 +32,7 @@ object TestDatabase {
      * Points [DatabaseFactory] at the shared container, starting it on first use.
      *
      * Safe to call from every test: the container starts once per JVM and
-     * [DatabaseFactory.init] ignores repeat calls, so the later `module()` boot inside
+     * [DatabaseFactory.init] ignores repeat calls, so the later `module(TestConfig.appConfig)` boot inside
      * `testApplication` reuses this connection instead of reading the environment.
      *
      * Tests share one database and isolate themselves with unique emails and generated ids,

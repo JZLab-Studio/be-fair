@@ -1,6 +1,12 @@
-# Local development and deployment stack: PostgreSQL plus the Ktor server.
+# LOCAL DEVELOPMENT stack: PostgreSQL plus the Ktor server, running in DEV mode.
 #
 #   docker compose up --build
+#
+# This file sets APP_ENV=development and a throwaway JWT_SECRET, which turns on dev defaults,
+# console OTP emails and verbose logs. It is NOT a production deployment. The Docker image
+# itself defaults to production and refuses to start without real configuration; a real
+# deployment supplies APP_ENV (unset or `production`), JWT_SECRET, DATABASE_URL, DATABASE_USER
+# and DATABASE_PASSWORD as environment variables injected from the platform's secret store.
 #
 # Credentials default to the same throwaway values as `DatabaseConfig`, so a plain
 # `docker compose up` needs no setup. To override them locally, create an untracked `.env` file:
@@ -43,6 +49,10 @@ services:
       db:
         condition: service_healthy
     environment:
+      # DEV mode: local-only. Never copy these values into a real deployment.
+      APP_ENV: development
+      LOG_LEVEL: ${LOG_LEVEL:-DEBUG}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-compose-jwt-secret-not-for-production}
       # `db` is the compose service name; the server reaches Postgres over the project
       # network, not localhost.
       DATABASE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-befair}
