@@ -1,0 +1,8 @@
+#include "Config.xcconfig"
+
+// DEV: simulator reaches the host via localhost. For a physical device, put your LAN IP in
+// Local.xcconfig (git-ignored): API_BASE_URL = http:/$()/192.168.x.x:8080
+// "//" starts a comment in xcconfig, hence the "/$()/" escape.
+API_BASE_URL = http:/$()/localhost:8080
+BEFAIR_IS_DEBUG = YES
+#include? "Local.xcconfig"

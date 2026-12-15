@@ -3,7 +3,6 @@ package dev.jakubzika.befair.data.repository
 import dev.jakubzika.befair.data.local.ItemDao
 import dev.jakubzika.befair.data.local.toEntity
 import dev.jakubzika.befair.data.local.toModel
-import dev.jakubzika.befair.data.network.API_BASE_URL
 import dev.jakubzika.befair.data.network.safeCall
 import dev.jakubzika.befair.domain.AppResult
 import dev.jakubzika.befair.domain.model.CreateItemRequest
@@ -51,12 +50,12 @@ class ItemRepositoryImpl(
 
     override suspend fun refresh(): AppResult<Unit> = safeCall {
         // Without an updatedSince cursor the server already excludes deleted and archived rows.
-        val response: ItemListResponse = client.get("$API_BASE_URL/api/items").body()
+        val response: ItemListResponse = client.get("/api/items").body()
         dao.replaceAll(response.items.map { it.toEntity() })
     }
 
     override suspend fun addItem(request: CreateItemRequest): AppResult<ItemResponse> = safeCall {
-        val created: ItemResponse = client.post("$API_BASE_URL/api/items") {
+        val created: ItemResponse = client.post("/api/items") {
             contentType(ContentType.Application.Json)
             setBody(request)
         }.body()
@@ -66,7 +65,7 @@ class ItemRepositoryImpl(
     }
 
     override suspend fun quickLog(itemId: String, type: ItemEventType): AppResult<ItemResponse> = safeCall {
-        val logged: EventLoggedResponse = client.post("$API_BASE_URL/api/items/$itemId/events") {
+        val logged: EventLoggedResponse = client.post("/api/items/$itemId/events") {
             contentType(ContentType.Application.Json)
             setBody(LogEventRequest(id = newItemId(), type = type))
         }.body()
@@ -76,22 +75,22 @@ class ItemRepositoryImpl(
     }
 
     override suspend fun events(itemId: String, limit: Int): AppResult<List<ItemEventResponse>> = safeCall {
-        val response: ItemEventListResponse = client.get("$API_BASE_URL/api/items/$itemId/events") {
+        val response: ItemEventListResponse = client.get("/api/items/$itemId/events") {
             parameter("limit", limit)
         }.body()
         response.events
     }
 
     override suspend fun deleteEvent(itemId: String, eventId: String): AppResult<ItemResponse> = safeCall {
-        client.delete("$API_BASE_URL/api/items/$itemId/events/$eventId")
+        client.delete("/api/items/$itemId/events/$eventId")
         // The delete answers 204, so fetch the item again for its recomputed stats.
-        val refreshed: ItemResponse = client.get("$API_BASE_URL/api/items/$itemId").body()
+        val refreshed: ItemResponse = client.get("/api/items/$itemId").body()
         dao.upsert(refreshed.toEntity())
         refreshed
     }
 
     override suspend fun deleteItem(itemId: String): AppResult<Unit> = safeCall {
-        client.delete("$API_BASE_URL/api/items/$itemId")
+        client.delete("/api/items/$itemId")
         dao.deleteById(itemId)
     }
 }

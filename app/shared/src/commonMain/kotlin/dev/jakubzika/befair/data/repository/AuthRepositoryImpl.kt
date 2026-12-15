@@ -2,7 +2,6 @@ package dev.jakubzika.befair.data.repository
 
 import dev.jakubzika.befair.data.local.ItemDao
 import dev.jakubzika.befair.data.local.SettingsDao
-import dev.jakubzika.befair.data.network.API_BASE_URL
 import dev.jakubzika.befair.data.network.safeCall
 import dev.jakubzika.befair.data.storage.TokenStorage
 import dev.jakubzika.befair.data.storage.UserProfileStorage
@@ -38,7 +37,7 @@ class AuthRepositoryImpl(
 ): AuthRepository {
 
     override suspend fun register(name: String, email: String, password: String): AppResult<Unit> = safeCall {
-        val response: GenericResponse = client.post("$API_BASE_URL/api/auth/register") {
+        val response: GenericResponse = client.post("/api/auth/register") {
             contentType(ContentType.Application.Json)
             setBody(RegisterRequest(email, password, name))
         }.body()
@@ -46,7 +45,7 @@ class AuthRepositoryImpl(
     }
 
     override suspend fun verifyOtp(email: String, otp: String): AppResult<Unit> = safeCall {
-        val tokens: TokenResponse = client.post("$API_BASE_URL/api/auth/verify") {
+        val tokens: TokenResponse = client.post("/api/auth/verify") {
             contentType(ContentType.Application.Json)
             setBody(VerifyOtpRequest(email, otp))
         }.body()
@@ -58,7 +57,7 @@ class AuthRepositoryImpl(
     }
 
     override suspend fun login(email: String, password: String): AppResult<Unit> = safeCall {
-        val tokens: TokenResponse = client.post("$API_BASE_URL/api/auth/login") {
+        val tokens: TokenResponse = client.post("/api/auth/login") {
             contentType(ContentType.Application.Json)
             setBody(LoginRequest(email, password))
         }.body()
@@ -69,7 +68,7 @@ class AuthRepositoryImpl(
     }
 
     override suspend fun requestPasswordReset(email: String): AppResult<Unit> = try {
-        client.post("$API_BASE_URL/api/auth/password-reset") {
+        client.post("/api/auth/password-reset") {
             contentType(ContentType.Application.Json)
             setBody(PasswordResetRequest(email))
         }
@@ -100,5 +99,5 @@ class AuthRepositoryImpl(
         tokenStorage.getAccessToken() != null && tokenStorage.getRefreshToken() != null
 
     private suspend fun fetchProfileInternal(): ProfileResponse =
-        client.get("$API_BASE_URL/api/profile").body()
+        client.get("/api/profile").body()
 }

@@ -1,0 +1,6 @@
+#include "Config.xcconfig"
+
+// PROD: replace with the real production HTTPS URL ("//" must be written as "/$()/").
+// The app refuses to start in Release while this is the placeholder or not https.
+API_BASE_URL = https:/$()/prod.invalid
+BEFAIR_IS_DEBUG = NO

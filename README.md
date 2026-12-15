@@ -78,6 +78,26 @@ OR run shell command:
 2. Select a simulator or physical device.
 3. Click "Run".
 
+#### DEV and PROD modes
+
+The mode is fixed at build time and cannot be changed while the app runs.
+
+| | DEV (Android `debug` / Xcode `Debug`) | PROD (Android `release` / Xcode `Release`) |
+|---|---|---|
+| Server | local server: `http://10.0.2.2:8080` (Android emulator), `http://localhost:8080` (iOS simulator) | production HTTPS URL |
+| Cleartext HTTP | allowed (debug-only network security config / ATS local networking) | blocked |
+| Minify / log stripping | off | R8 minify on, `Log.v/d/i` stripped (Android) |
+
+Shared code reads everything from the injected `AppConfig` (`container.config`); there is no global API URL.
+
+**Physical device against a local server (no tracked files edited):**
+- Android: add `befair.apiBaseUrl=http://192.168.x.x:8080` to `local.properties` (or pass `-Pbefair.apiBaseUrl=...`).
+- iOS: create the git-ignored `app/iosApp/Configuration/Local.xcconfig` with `API_BASE_URL = http:/$()/192.168.x.x:8080` (`/$()/` escapes `//` in xcconfig).
+
+**Release build:**
+- Android: `BEFAIR_PROD_API_BASE_URL=https://api.example.com ./gradlew :app:androidApp:assembleRelease`. Packaging fails if the URL is unset/placeholder or not `https://`.
+- iOS: set the production URL in `app/iosApp/Configuration/Release.xcconfig` and archive the `Release` configuration. A Release app aborts at start-up if the URL is a placeholder or not `https://`.
+
 #### Backend
 
 The server needs a PostgreSQL database. The quickest way to get the whole stack up is Docker:

@@ -8,7 +8,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -37,10 +36,9 @@ import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.serializer
 
 @Composable
-@Preview
-fun App() {
+fun App(config: AppConfig) {
     // DI container initialization
-    val appContainer = remember { AppContainer() }
+    val appContainer = remember { AppContainer(config) }
     // Collected once per app render so every screen formats with the same live settings.
     val settings by appContainer.settingsRepository.settings.collectAsState()
     // Pull the server's settings on every app start; a failure keeps the cached values.
